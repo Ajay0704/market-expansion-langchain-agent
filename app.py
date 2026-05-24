@@ -7,6 +7,22 @@ import os
 import streamlit as st
 from dotenv import load_dotenv
 
+load_dotenv()
+
+
+def _load_streamlit_secrets() -> None:
+    """Load Streamlit Cloud secrets into os.environ (no .env file on cloud)."""
+    try:
+        for key in st.secrets:
+            value = st.secrets[key]
+            if isinstance(value, str) and value.strip():
+                os.environ.setdefault(key, value.strip())
+    except Exception:
+        pass
+
+
+_load_streamlit_secrets()
+
 from agent import (
     ask,
     dashboard_county_summary_sql,
@@ -18,8 +34,6 @@ from agent import (
 from prompts import BUSINESS_CASES, EXAMPLE_QUESTIONS
 from snowflake_db import ALLOWED_VIEWS, DATABASE, SCHEMA, run_query, test_connection
 
-load_dotenv()
-
 st.set_page_config(
     page_title="AI Market Expansion Agent V3",
     page_icon="📈",
@@ -27,7 +41,10 @@ st.set_page_config(
 )
 
 if not os.getenv("ANTHROPIC_API_KEY", "").strip():
-    st.error("Missing ANTHROPIC_API_KEY. Add it to your .env file and restart the app.")
+    st.error(
+        "Missing ANTHROPIC_API_KEY. Add it to `.env` locally or to "
+        "**Streamlit Cloud → Settings → Secrets** when deployed."
+    )
     st.stop()
 
 
