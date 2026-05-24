@@ -81,7 +81,7 @@ from agent import (
     dashboard_zip_reference_sql,
 )
 from prompts import BUSINESS_CASES, EXAMPLE_QUESTIONS
-from snowflake_db import ALLOWED_VIEWS, DATABASE, SCHEMA, run_query, test_connection
+from snowflake_db import DATABASE, SCHEMA, run_query, test_connection
 
 st.set_page_config(
     page_title="AI Market Expansion Agent V3",
@@ -99,13 +99,6 @@ if not os.getenv("ANTHROPIC_API_KEY", "").strip():
 
 def _render_sidebar() -> str:
     with st.sidebar:
-        st.header("Data scope")
-        st.write(f"**Database:** `{DATABASE}`")
-        st.write(f"**Schema:** `{SCHEMA}`")
-        st.write("**Approved views:**")
-        for view in ALLOWED_VIEWS:
-            st.code(view, language=None)
-
         business_case = st.selectbox("Business case", BUSINESS_CASES, key="business_case")
 
         st.divider()
@@ -281,8 +274,7 @@ foot traffic, direct competitor data, or consumer transaction data.
     )
 
 
-st.title("AI Market Expansion Agent V3")
-st.caption("LangChain + Claude + Snowflake")
+st.title("AI Market Expansion Agent")
 
 business_case = _render_sidebar()
 
