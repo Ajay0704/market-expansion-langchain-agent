@@ -1,0 +1,11 @@
+streamlit
+pandas
+python-dotenv
+sqlalchemy
+snowflake-sqlalchemy
+snowflake-connector-python
+langchain
+langchain-anthropic
+anthropic
+langchain-community
+langsmith
