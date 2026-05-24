@@ -11,6 +11,9 @@ from typing import Any
 
 import pandas as pd
 from dotenv import load_dotenv
+
+load_dotenv()
+
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 from langsmith import traceable
@@ -18,8 +21,6 @@ from langsmith.run_helpers import get_current_run_tree
 
 from prompts import ANSWER_PROMPT, BUSINESS_CASES, CLASSIFICATION_PROMPT, SYSTEM_PROMPT
 from snowflake_db import SnowflakeConfigurationError, SnowflakeQueryError, run_query
-
-load_dotenv()
 
 logger = logging.getLogger(__name__)
 
@@ -60,8 +61,11 @@ INTENT_VIEW_MAP: dict[str, list[str]] = {
 
 def is_langsmith_tracing_enabled() -> bool:
     """Return True when LangSmith tracing is configured via environment variables."""
-    tracing = os.getenv("LANGSMITH_TRACING", "").strip().lower()
-    return tracing in {"true", "1", "yes"} and bool(os.getenv("LANGSMITH_API_KEY", "").strip())
+    tracing_on = os.getenv("LANGSMITH_TRACING", "").lower() == "true"
+    api_key_present = os.getenv("LANGSMITH_API_KEY") is not None and bool(
+        os.getenv("LANGSMITH_API_KEY", "").strip()
+    )
+    return tracing_on and api_key_present
 
 
 def get_langsmith_project() -> str:

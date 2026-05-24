@@ -23,13 +23,25 @@ def _load_streamlit_secrets() -> None:
 
 _load_streamlit_secrets()
 
+
+def _is_langsmith_tracing_enabled() -> bool:
+    """True when LangSmith tracing and API key are configured (key value never exposed)."""
+    tracing_on = os.getenv("LANGSMITH_TRACING", "").lower() == "true"
+    api_key_present = os.getenv("LANGSMITH_API_KEY") is not None and bool(
+        os.getenv("LANGSMITH_API_KEY", "").strip()
+    )
+    return tracing_on and api_key_present
+
+
+def _get_langsmith_project() -> str:
+    return os.getenv("LANGSMITH_PROJECT", "market-expansion-agent-v3").strip()
+
+
 from agent import (
     ask,
     dashboard_county_summary_sql,
     dashboard_top_markets_sql,
     dashboard_zip_reference_sql,
-    get_langsmith_project,
-    is_langsmith_tracing_enabled,
 )
 from prompts import BUSINESS_CASES, EXAMPLE_QUESTIONS
 from snowflake_db import ALLOWED_VIEWS, DATABASE, SCHEMA, run_query, test_connection
@@ -61,11 +73,11 @@ def _render_sidebar() -> str:
 
         st.divider()
         st.markdown("**Agent tracking**")
-        if is_langsmith_tracing_enabled():
+        if _is_langsmith_tracing_enabled():
             st.success("LangSmith tracing: **enabled**")
         else:
             st.info("LangSmith tracing: **disabled**")
-        st.caption(f"Project: `{get_langsmith_project()}`")
+        st.caption(f"Project: `{_get_langsmith_project()}`")
 
         st.divider()
         if st.button("Test Snowflake connection", use_container_width=True):
