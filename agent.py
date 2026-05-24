@@ -61,11 +61,14 @@ INTENT_VIEW_MAP: dict[str, list[str]] = {
 
 def is_langsmith_tracing_enabled() -> bool:
     """Return True when LangSmith tracing is configured via environment variables."""
-    tracing_on = os.getenv("LANGSMITH_TRACING", "").lower() == "true"
-    api_key_present = os.getenv("LANGSMITH_API_KEY") is not None and bool(
-        os.getenv("LANGSMITH_API_KEY", "").strip()
+    tracing_enabled = (
+        os.getenv("LANGSMITH_TRACING", "").lower() == "true"
+        or os.getenv("LANGCHAIN_TRACING_V2", "").lower() == "true"
+    ) and (
+        bool(os.getenv("LANGSMITH_API_KEY", "").strip())
+        or bool(os.getenv("LANGCHAIN_API_KEY", "").strip())
     )
-    return tracing_on and api_key_present
+    return tracing_enabled
 
 
 def get_langsmith_project() -> str:

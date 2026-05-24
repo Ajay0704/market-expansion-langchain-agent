@@ -7,34 +7,71 @@ import os
 import streamlit as st
 from dotenv import load_dotenv
 
-load_dotenv()
+RUNTIME_SECRET_KEYS = (
+    "LANGSMITH_TRACING",
+    "LANGSMITH_API_KEY",
+    "LANGSMITH_ENDPOINT",
+    "LANGSMITH_PROJECT",
+    "LANGCHAIN_TRACING_V2",
+    "LANGCHAIN_API_KEY",
+    "LANGCHAIN_ENDPOINT",
+    "LANGCHAIN_PROJECT",
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_MODEL",
+    "SNOWFLAKE_ACCOUNT",
+    "SNOWFLAKE_USER",
+    "SNOWFLAKE_PASSWORD",
+    "SNOWFLAKE_ROLE",
+    "SNOWFLAKE_WAREHOUSE",
+    "SNOWFLAKE_DATABASE",
+    "SNOWFLAKE_SCHEMA",
+)
 
 
-def _load_streamlit_secrets() -> None:
-    """Load Streamlit Cloud secrets into os.environ (no .env file on cloud)."""
+def load_runtime_secrets() -> None:
+    """Load .env and Streamlit Cloud secrets into os.environ before agent imports."""
+    load_dotenv()
+
     try:
-        for key in st.secrets:
-            value = st.secrets[key]
-            if isinstance(value, str) and value.strip():
-                os.environ.setdefault(key, value.strip())
+        for key in RUNTIME_SECRET_KEYS:
+            if key in st.secrets:
+                value = st.secrets[key]
+                if value is not None and str(value).strip():
+                    os.environ[key] = str(value).strip()
     except Exception:
         pass
 
+    if os.getenv("LANGSMITH_API_KEY") and not os.getenv("LANGCHAIN_API_KEY"):
+        os.environ["LANGCHAIN_API_KEY"] = os.environ["LANGSMITH_API_KEY"]
+    if os.getenv("LANGSMITH_TRACING") and not os.getenv("LANGCHAIN_TRACING_V2"):
+        os.environ["LANGCHAIN_TRACING_V2"] = os.environ["LANGSMITH_TRACING"]
+    if os.getenv("LANGSMITH_PROJECT") and not os.getenv("LANGCHAIN_PROJECT"):
+        os.environ["LANGCHAIN_PROJECT"] = os.environ["LANGSMITH_PROJECT"]
+    if os.getenv("LANGSMITH_ENDPOINT") and not os.getenv("LANGCHAIN_ENDPOINT"):
+        os.environ["LANGCHAIN_ENDPOINT"] = os.environ["LANGSMITH_ENDPOINT"]
 
-_load_streamlit_secrets()
+
+load_runtime_secrets()
 
 
 def _is_langsmith_tracing_enabled() -> bool:
-    """True when LangSmith tracing and API key are configured (key value never exposed)."""
-    tracing_on = os.getenv("LANGSMITH_TRACING", "").lower() == "true"
-    api_key_present = os.getenv("LANGSMITH_API_KEY") is not None and bool(
-        os.getenv("LANGSMITH_API_KEY", "").strip()
+    """True when LangSmith/LangChain tracing and an API key are configured."""
+    tracing_enabled = (
+        os.getenv("LANGSMITH_TRACING", "").lower() == "true"
+        or os.getenv("LANGCHAIN_TRACING_V2", "").lower() == "true"
+    ) and (
+        bool(os.getenv("LANGSMITH_API_KEY", "").strip())
+        or bool(os.getenv("LANGCHAIN_API_KEY", "").strip())
     )
-    return tracing_on and api_key_present
+    return tracing_enabled
 
 
 def _get_langsmith_project() -> str:
-    return os.getenv("LANGSMITH_PROJECT", "market-expansion-agent-v3").strip()
+    return (
+        os.getenv("LANGSMITH_PROJECT")
+        or os.getenv("LANGCHAIN_PROJECT")
+        or "market-expansion-agent-v3"
+    ).strip()
 
 
 from agent import (
